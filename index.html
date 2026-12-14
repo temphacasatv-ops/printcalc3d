@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PrintCalc 3D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>PrintCalc 3D</title>
+<style>
+:root{
+  --bg:#0b1020;--panel:#121a2d;--panel2:#18233a;--line:#293650;
+  --text:#edf3ff;--muted:#9eacc5;--accent:#6ee7b7;--danger:#ff8585;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:linear-gradient(145deg,#0b1020,#101a2c) fixed;
+  color:var(--text);font:15px/1.5 system-ui,-apple-system,sans-serif;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+header{
+  padding:calc(22px + env(safe-area-inset-top)) 18px 16px;text-align:center;
+  border-bottom:1px solid var(--line);background:#0d1527;
+}
+header h1{margin:0;font-size:clamp(24px,5vw,36px)}
+header h1 span{color:var(--accent)}
+header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+#installBtn{display:none;margin:12px auto 0}
+main{max-width:1120px;margin:20px auto;padding:0 16px 120px}
+.layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,.8fr);gap:18px;align-items:start}
+.panel,.result{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+details.panel{padding:0}
+details.panel>summary{
+  list-style:none;cursor:pointer;padding:16px 18px;font-size:17px;font-weight:650;
+  display:flex;gap:9px;align-items:center;
+}
+details.panel>summary::-webkit-details-marker{display:none}
+details.panel>summary::after{content:"▾";margin-left:auto;color:var(--muted);transition:transform .2s}
+details.panel[open]>summary::after{transform:rotate(180deg)}
+details.panel .body{padding:0 18px 18px}
+h2{font-size:18px;margin:0 0 14px;display:flex;gap:9px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field.full{grid-column:1/-1}
+label{font-size:13px;color:var(--muted)}
+input,select,textarea{
+  width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;
+  padding:11px 12px;background:#0d1527;color:var(--text);font:inherit;font-size:16px;
+}
+input:focus,select:focus{border-color:var(--accent);outline:none}
+.hint{font-size:12px;color:#8190aa;margin:10px 0 0}
+.summary{position:sticky;top:14px}
+.hero{background:linear-gradient(135deg,#123b35,#15304a);border:1px solid #286b5b;border-radius:14px;padding:18px;margin-bottom:14px}
+.hero .caption{color:#b5e9d8;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.price{font-size:clamp(30px,6vw,42px);font-weight:800;color:var(--accent);overflow-wrap:anywhere}
+.hero .hint{margin-top:4px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.metric{background:var(--panel2);padding:12px;border-radius:11px}
+.metric span{display:block;color:var(--muted);font-size:12px}
+.metric strong{font-size:17px}
+.rows{display:flex;flex-direction:column;gap:9px}
+.row{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:13px}
+.row strong{color:var(--text);text-align:right}
+.row.total{border-top:1px solid var(--line);padding-top:11px;color:var(--text);font-size:15px;font-weight:700}
+.bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--panel2);margin:6px 0 14px}
+.bar i{display:block;height:100%}
+button{
+  border:0;border-radius:10px;padding:12px 15px;background:var(--accent);color:#06251c;
+  font:inherit;font-weight:750;cursor:pointer;
+}
+button:active{transform:scale(.98)}
+button.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+button.danger{background:transparent;border:1px solid var(--danger);color:var(--danger);padding:7px 10px;font-size:13px}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
+.note{color:var(--muted);font-size:12px}
+.warning{color:var(--danger);font-size:13px;display:none;margin-top:10px}
+.quote{display:flex;gap:10px;align-items:center;justify-content:space-between;background:var(--panel2);border-radius:11px;padding:10px 12px;margin-top:9px}
+.quote .info{min-width:0;flex:1}
+.quote .info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quote .info small{color:var(--muted)}
+.quote .btns{display:flex;gap:6px}
+.quote button{padding:8px 11px;font-size:13px}
+.toast{
+  position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+  background:#1d2c47;border:1px solid var(--accent);color:var(--text);padding:10px 16px;border-radius:12px;
+  opacity:0;pointer-events:none;transition:.25s;z-index:30;font-size:14px;max-width:90vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.stickybar{
+  display:none;position:fixed;left:0;right:0;bottom:0;z-index:20;
+  background:#0d1527ee;backdrop-filter:blur(8px);border-top:1px solid var(--line);
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  align-items:center;justify-content:space-between;gap:12px;
+}
+.stickybar small{color:var(--muted);display:block;font-size:11px;text-transform:uppercase}
+.stickybar strong{font-size:22px;color:var(--accent)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 18px 28px}
+@media(max-width:800px){
+  .layout{grid-template-columns:1fr}
+  .summary{position:static}
+  .stickybar{display:flex}
+}
+@media(max-width:480px){
+  main{padding:0 11px 120px}
+  .panel,.result{padding:14px}
+  .fields{grid-template-columns:1fr}
+  details.panel .body{padding:0 14px 14px}
+}
+@media print{
+  body{background:#fff;color:#111}
+  header p,#installBtn,.stickybar,.toast,.actions,#quotesPanel,details.panel{display:none!important}
+  .result{background:#fff;color:#111;border:1px solid #ccc}
+  .summary{position:static}
+  .row,.row strong,.metric span,.metric strong,.price,.hero .caption{color:#111}
+  .hero,.metric{background:#fff;border:1px solid #ccc}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>PrintCalc <span>3D</span></h1>
+  <p>Custos e preço de venda para impressão 3D</p>
+  <button id="installBtn" class="secondary">📲 Instalar app</button>
+</header>
+
+<main>
+<div class="layout">
+
+<section>
+
+<details class="panel" open>
+<summary>🧵 Material e filamento</summary>
+<div class="body">
+<div class="fields">
+  <div class="field">
+    <label for="material">Material</label>
+    <select id="material">
+      <option>PLA</option><option>PETG</option><option>ABS</option>
+      <option>ASA</option><option>TPU</option><option selected>Personalizado</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="color">Cor / identificação</label>
+    <input id="color" placeholder="Ex.: preto fosco">
+  </div>
+  <div class="field">
+    <label for="spoolPrice">Preço do rolo (R$)</label>
+    <input id="spoolPrice" type="number" inputmode="decimal" min="0" step=".01" value="100">
+  </div>
+  <div class="field">
+    <label for="spoolWeight">Peso líquido do rolo (g)</label>
+    <input id="spoolWeight" type="number" inputmode="decimal" min="1" value="1000">
+  </div>
+  <div class="field">
+    <label for="partWeight">Peso de cada peça (g)</label>
+    <input id="partWeight" type="number" inputmode="decimal" min="0" step=".1" value="100">
+  </div>
+  <div class="field">
+    <label for="supportWeight">Suportes / purga por peça (g)</label>
+    <input id="supportWeight" type="number" inputmode="decimal" min="0" step=".1" value="0">
+  </div>
+  <div class="field">
+    <label for="waste">Margem extra de material (%)</label>
+    <input id="waste" type="number" inputmode="decimal" min="0" step=".1" value="3">
+  </div>
+  <div class="field">
+    <label for="quantity">Quantidade de peças</label>
+    <input id="quantity" type="number" inputmode="numeric" min="1" step="1" value="1">
+  </div>
+</div>
+<p class="hint">Use o peso informado pelo fatiador. Ao escolher PLA, PETG, ABS, ASA ou TPU, o preço do rolo é preenchido com um valor médio — ajuste ao que você paga.</p>
+</div>
+</details>
+
+<details class="panel" open>
+<summary>⚡ Energia elétrica</summary>
+<div class="body">
+<div class="fields">
+  <div class="field">
+    <label for="hours">Horas de impressão (total do pedido)</label>
+    <input id="hours" type="number" inputmode="decimal" min="0" value="5">
+  </div>
+  <div class="field">
+    <label for="minutes">Minutos adicionais</label>
+    <input id="minutes" type="number" inputmode="numeric" min="0" max="59" value="30">
+  </div>
+  <div class="field">
+    <label for="watts">Consumo médio (W)</label>
+    <input id="watts" type="number" inputmode="decimal" min="0" value="150">
+  </div>
+  <div class="field">
+    <label for="kwh">Tarifa (R$/kWh)</label>
+    <input id="kwh" type="number" inputmode="decimal" min="0" step=".001" value="0.95">
+  </div>
+</div>
+<p class="hint">O tempo é o total para imprimir todas as peças do pedido, como mostra o fatiador.</p>
+</div>
+</details>
+
+<details class="panel">
+<summary>🖨️ Máquina e manutenção</summary>
+<div class="body">
+<div class="fields">
+  <div class="field">
+    <label for="printerPrice">Valor da impressora (R$)</label>
+    <input id="printerPrice" type="number" inputmode="decimal" min="0" value="2500">
+  </div>
+  <div class="field">
+    <label for="printerLife">Vida útil (horas)</label>
+    <input id="printerLife" type="number" inputmode="decimal" min="1" value="5000">
+  </div>
+  <div class="field">
+    <label for="maintenance">Manutenção por hora (R$)</label>
+    <input id="maintenance" type="number" inputmode="decimal" min="0" step=".01" value="0.20">
+  </div>
+  <div class="field">
+    <label for="nozzle">Desgaste de bico / mesa por peça (R$)</label>
+    <input id="nozzle" type="number" inputmode="decimal" min="0" step=".01" value="0.50">
+  </div>
+</div>
+</div>
+</details>
+
+<details class="panel">
+<summary>👨‍🔧 Trabalho e acabamento</summary>
+<div class="body">
+<div class="fields">
+  <div class="field">
+    <label for="prepMinutes">Preparação (minutos por pedido)</label>
+    <input id="prepMinutes" type="number" inputmode="decimal" min="0" value="10">
+  </div>
+  <div class="field">
+    <label for="finishMinutes">Acabamento por peça (minutos)</label>
+    <input id="finishMinutes" type="number" inputmode="decimal" min="0" value="10">
+  </div>
+  <div class="field">
+    <label for="hourRate">Valor da sua hora (R$/h)</label>
+    <input id="hourRate" type="number" inputmode="decimal" min="0" step=".01" value="20">
+  </div>
+  <div class="field">
+    <label for="finishSupplies">Acabamento e insumos por peça (R$)</label>
+    <input id="finishSupplies" type="number" inputmode="decimal" min="0" step=".01" value="1.50">
+  </div>
+  <div class="field">
+    <label for="pack">Embalagem por peça (R$)</label>
+    <input id="pack" type="number" inputmode="decimal" min="0" step=".01" value="2">
+  </div>
+  <div class="field">
+    <label for="other">Outros custos por peça (R$)</label>
+    <input id="other" type="number" inputmode="decimal" min="0" step=".01" value="1">
+  </div>
+</div>
+</div>
+</details>
+
+<details class="panel">
+<summary>📊 Preço, taxas e risco</summary>
+<div class="body">
+<div class="fields">
+  <div class="field">
+    <label for="failedRate">Percentual de falhas (%)</label>
+    <input id="failedRate" type="number" inputmode="decimal" min="0" max="99" step=".1" value="5">
+  </div>
+  <div class="field">
+    <label for="failureExtra">Custo extra por falha (R$)</label>
+    <input id="failureExtra" type="number" inputmode="decimal" min="0" step=".01" value="0">
+  </div>
+  <div class="field">
+    <label for="profit">Lucro desejado sobre o custo (%)</label>
+    <input id="profit" type="number" inputmode="decimal" min="0" step=".1" value="40">
+  </div>
+  <div class="field">
+    <label for="fees">Comissão do marketplace (%)</label>
+    <input id="fees" type="number" inputmode="decimal" min="0" step=".1" value="0">
+  </div>
+  <div class="field">
+    <label for="tax">Impostos (%)</label>
+    <input id="tax" type="number" inputmode="decimal" min="0" step=".1" value="0">
+  </div>
+  <div class="field">
+    <label for="fixedFee">Tarifa fixa por pedido (R$)</label>
+    <input id="fixedFee" type="number" inputmode="decimal" min="0" step=".01" value="0">
+  </div>
+  <div class="field">
+    <label for="shipping">Frete pago por você (R$)</label>
+    <input id="shipping" type="number" inputmode="decimal" min="0" step=".01" value="0">
+  </div>
+  <div class="field">
+    <label for="discount">Desconto previsto (%)</label>
+    <input id="discount" type="number" inputmode="decimal" min="0" max="99" step=".1" value="0">
+  </div>
+</div>
+<p class="hint">Tarifa fixa e frete são divididos pela quantidade de peças. O lucro é calculado sobre o custo, depois de descontadas taxas, impostos e descontos.</p>
+</div>
+</details>
+
+<div class="panel" id="quotesPanel">
+  <h2>📁 Orçamentos salvos</h2>
+  <div class="fields">
+    <div class="field full">
+      <label for="quoteName">Nome do orçamento / cliente</label>
+      <input id="quoteName" placeholder="Ex.: Suporte de celular – João">
+    </div>
+  </div>
+  <div class="actions">
+    <button id="saveQuoteBtn">💾 Salvar orçamento</button>
+    <button class="secondary" id="newBtn">＋ Novo (valores padrão)</button>
+  </div>
+  <div id="quotesList"></div>
+</div>
+
+</section>
+
+<aside class="summary">
+<div class="result">
+
+<div class="hero">
+  <div class="caption">Preço sugerido por peça</div>
+  <div class="price" id="salePrice">R$ 0,00</div>
+  <div class="hint" id="saleHint"></div>
+</div>
+
+<div class="metrics">
+  <div class="metric"><span>Custo por peça</span><strong id="unitCost">R$ 0,00</strong></div>
+  <div class="metric"><span>Lucro por peça</span><strong id="unitProfit">R$ 0,00</strong></div>
+  <div class="metric"><span>Total do pedido</span><strong id="orderTotal">R$ 0,00</strong></div>
+  <div class="metric"><span>Lucro do pedido</span><strong id="orderProfit">R$ 0,00</strong></div>
+</div>
+
+<h2>Detalhamento do custo</h2>
+<div class="bar" id="costBar"></div>
+<div class="rows" id="breakdown"></div>
+
+<div class="warning" id="warning"></div>
+
+<div class="actions">
+  <button id="shareBtn">📤 Compartilhar</button>
+  <button class="secondary" id="copyBtn">📋 Copiar resumo</button>
+  <button class="secondary" onclick="window.print()">🖨️ Imprimir</button>
+</div>
+<p class="note" style="margin-top:12px">Os cálculos são estimativas. Confira tarifas e custos reais. Seus dados ficam salvos automaticamente neste aparelho.</p>
+
+</div>
+</aside>
+
+</div>
+</main>
+
+<div class="stickybar">
+  <div><small>Preço por peça</small><strong id="stickyPrice">R$ 0,00</strong></div>
+  <button id="stickyTop" class="secondary">Ver detalhes ↑</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<footer>PrintCalc 3D • Cálculo local, funciona sem internet</footer>
+
+<script>
+const ids=[
+ 'material','color','spoolPrice','spoolWeight','partWeight','supportWeight','waste','quantity',
+ 'hours','minutes','watts','kwh',
+ 'printerPrice','printerLife','maintenance','nozzle',
+ 'prepMinutes','finishMinutes','hourRate','finishSupplies','pack','other',
+ 'failedRate','failureExtra','profit','fees','tax','fixedFee','shipping','discount'
+];
+const defaults={};
+ids.forEach(id=>defaults[id]=document.getElementById(id).value);
+
+const presets={PLA:90,PETG:100,ABS:100,ASA:130,TPU:140};
+const KEY_STATE='printcalc3d_state', KEY_QUOTES='printcalc3d_quotes';
+
+const $=id=>document.getElementById(id);
+const num=id=>Math.max(0,Number(String($(id).value).replace(',','.'))||0);
+const brl=v=>Number.isFinite(v)?v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'—';
+
+let last=null;
+
+function calculate(){
+  const qty=Math.max(1,Math.floor(num('quantity')));
+  const minutes=Math.min(59,num('minutes'));
+  const hours=num('hours')+minutes/60;
+
+  const weight=(num('partWeight')+num('supportWeight'))*(1+num('waste')/100);
+  const spoolWeight=num('spoolWeight');
+  const filament=spoolWeight>0?weight*num('spoolPrice')/spoolWeight:0;
+
+  const energy=hours*num('watts')/1000*num('kwh')/qty;
+  const depreciation=num('printerLife')>0?hours*num('printerPrice')/num('printerLife')/qty:0;
+  const maintenance=hours*num('maintenance')/qty;
+  const nozzle=num('nozzle');
+  const labor=((num('prepMinutes')/60)+(num('finishMinutes')/60)*qty)*num('hourRate')/qty;
+  const finishing=num('finishSupplies');
+  const packaging=num('pack');
+  const other=num('other');
+
+  const base=filament+energy+depreciation+maintenance+nozzle+labor+finishing+packaging+other;
+
+  const failureRate=num('failedRate')/100;
+  const failureCost=failureRate<1?(base+num('failureExtra'))*failureRate/(1-failureRate):0;
+  const cost=base+failureCost;
+
+  const fee=num('fees')/100, tax=num('tax')/100, discount=num('discount')/100, profitRate=num('profit')/100;
+  const fixedPerUnit=(num('fixedFee')+num('shipping'))/qty;
+
+  const denominator=(1-fee-tax)*(1-discount);
+  const valid=denominator>0;
+
+  const price=valid?(cost*(1+profitRate)+fixedPerUnit)/denominator:0;
+  const afterDiscount=price*(1-discount);
+  const feesValue=afterDiscount*(fee+tax);
+  const profitValue=afterDiscount-feesValue-fixedPerUnit-cost;
+
+  const priceTxt=valid?brl(price):'Verifique as taxas';
+  $('salePrice').textContent=priceTxt;
+  $('stickyPrice').textContent=valid?brl(price):'—';
+  $('saleHint').textContent=valid
+    ?`${$('material').value}${$('color').value?' • '+$('color').value:''} • ${hours.toFixed(2).replace('.',',')} h • ${qty} peça${qty>1?'s':''}`
+    :'Verifique os percentuais informados.';
+  $('unitCost').textContent=brl(cost);
+  $('unitProfit').textContent=valid?brl(profitValue):'—';
+  $('orderTotal').textContent=valid?brl(price*qty):'—';
+  $('orderProfit').textContent=valid?brl(profitValue*qty):'—';
+
+  const rows=[
+    ['Filamento',filament,'#6ee7b7'],
+    ['Energia elétrica',energy,'#fbbf24'],
+    ['Depreciação da impressora',depreciation,'#60a5fa'],
+    ['Manutenção',maintenance,'#818cf8'],
+    ['Bico / mesa',nozzle,'#a78bfa'],
+    ['Mão de obra',labor,'#f472b6'],
+    ['Acabamento e insumos',finishing,'#fb923c'],
+    ['Embalagem',packaging,'#34d399'],
+    ['Outros custos',other,'#94a3b8'],
+    ['Falhas de impressão',failureCost,'#f87171']
+  ];
+
+  $('costBar').innerHTML=cost>0?rows.map(r=>`<i style="width:${r[1]/cost*100}%;background:${r[2]}" title="${r[0]}"></i>`).join(''):'';
+
+  $('breakdown').innerHTML=
+    rows.map(([l,v])=>`<div class="row"><span>${l}</span><strong>${brl(v)}</strong></div>`).join('')+
+    `<div class="row total"><span>Custo total por peça</span><strong>${brl(cost)}</strong></div>`+
+    `<div class="row"><span>Preço de tabela</span><strong>${brl(price)}</strong></div>`+
+    `<div class="row"><span>(–) Desconto</span><strong>${brl(price*discount)}</strong></div>`+
+    `<div class="row"><span>(–) Comissão + impostos</span><strong>${brl(feesValue)}</strong></div>`+
+    `<div class="row"><span>(–) Tarifa fixa + frete</span><strong>${brl(fixedPerUnit)}</strong></div>`+
+    `<div class="row total"><span>Lucro estimado por peça</span><strong>${brl(profitValue)}</strong></div>`;
+
+  const w=[];
+  if(spoolWeight<=0)w.push('O peso do rolo precisa ser maior que zero.');
+  if(num('printerLife')<=0)w.push('A vida útil precisa ser maior que zero.');
+  if(failureRate>=1)w.push('A taxa de falhas deve ser menor que 100%.');
+  if(fee+tax>=1||discount>=1)w.push('Revise taxas, impostos e descontos.');
+  if(num('minutes')>59)w.push('Minutos devem ficar entre 0 e 59 (usei 59).');
+  if(profitValue<0&&valid)w.push('Atenção: o lucro estimado está negativo.');
+  $('warning').textContent=w.join(' ');
+  $('warning').style.display=w.length?'block':'none';
+
+  last={qty,hours,cost,price,profitValue,valid};
+}
+
+/* ---------- armazenamento ---------- */
+function getData(){const d={};ids.forEach(id=>d[id]=$(id).value);return d}
+function setData(d){ids.forEach(id=>{if(d&&d[id]!==undefined)$(id).value=d[id]})}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function load(k,f){try{const v=JSON.parse(localStorage.getItem(k));return v===null?f:v}catch(e){return f}}
+
+let t;
+function autosave(){clearTimeout(t);t=setTimeout(()=>store(KEY_STATE,getData()),300)}
+
+/* ---------- orçamentos ---------- */
+function renderQuotes(){
+  const q=load(KEY_QUOTES,[]);
+  $('quotesList').innerHTML=q.length?q.map(x=>`
+    <div class="quote">
+      <div class="info"><b>${esc(x.name)}</b><small>${esc(x.date)} • ${brl(x.price)}/peça • ${brl(x.total)}</small></div>
+      <div class="btns">
+        <button class="secondary" data-open="${x.id}">Abrir</button>
+        <button class="danger" data-del="${x.id}">✕</button>
+      </div>
+    </div>`).join(''):'<p class="hint">Nenhum orçamento salvo ainda.</p>';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+$('saveQuoteBtn').addEventListener('click',()=>{
+  const name=$('quoteName').value.trim()||('Orçamento '+new Date().toLocaleDateString('pt-BR'));
+  const q=load(KEY_QUOTES,[]);
+  q.unshift({id:Date.now(),name,date:new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}),
+    price:last.price,total:last.price*last.qty,data:getData()});
+  if(store(KEY_QUOTES,q.slice(0,100))){toast('Orçamento salvo ✓');$('quoteName').value='';renderQuotes()}
+  else toast('Não foi possível salvar.');
+});
+$('quotesList').addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
+  const q=load(KEY_QUOTES,[]);
+  if(o){const x=q.find(i=>i.id==o.dataset.open);if(x){setData(x.data);$('quoteName').value=x.name;calculate();autosave();toast('Orçamento aberto');window.scrollTo({top:0,behavior:'smooth'})}}
+  if(d&&confirm('Excluir este orçamento?')){store(KEY_QUOTES,q.filter(i=>i.id!=d.dataset.del));renderQuotes()}
+});
+$('newBtn').addEventListener('click',()=>{
+  if(confirm('Voltar aos valores padrão? Seus orçamentos salvos não serão apagados.')){
+    setData(defaults);$('quoteName').value='';calculate();autosave();toast('Valores padrão restaurados');
+  }
+});
+
+/* ---------- compartilhar ---------- */
+function summary(){
+  const n=$('quoteName').value.trim();
+  return `🖨️ Orçamento de impressão 3D${n?' – '+n:''}\n`+
+  `Material: ${$('material').value}${$('color').value?' ('+$('color').value+')':''}\n`+
+  `Quantidade: ${last.qty} peça${last.qty>1?'s':''}\n`+
+  `Valor por peça: ${brl(last.price)}\n`+
+  `Total do pedido: ${brl(last.price*last.qty)}`;
+}
+$('shareBtn').addEventListener('click',async()=>{
+  if(!last.valid)return toast('Corrija as taxas antes de compartilhar.');
+  if(navigator.share){try{await navigator.share({title:'Orçamento PrintCalc 3D',text:summary()});return}catch(e){if(e.name==='AbortError')return}}
+  copy();
+});
+$('copyBtn').addEventListener('click',()=>{if(!last.valid)return toast('Corrija as taxas antes de copiar.');copy()});
+async function copy(){
+  try{await navigator.clipboard.writeText(summary());toast('Resumo copiado ✓')}
+  catch(e){const a=document.createElement('textarea');a.value=summary();document.body.appendChild(a);a.select();
+    try{document.execCommand('copy');toast('Resumo copiado ✓')}catch(_){toast('Não foi possível copiar.')}a.remove()}
+}
+
+/* ---------- utilidades ---------- */
+function toast(m){const e=$('toast');e.textContent=m;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2200)}
+
+$('material').addEventListener('change',()=>{
+  const p=presets[$('material').value];
+  if(p){$('spoolPrice').value=p;calculate();autosave()}
+});
+$('stickyTop').addEventListener('click',()=>document.querySelector('.result').scrollIntoView({behavior:'smooth'}));
+
+ids.forEach(id=>{$(id).addEventListener('input',()=>{calculate();autosave()});$(id).addEventListener('change',()=>{calculate();autosave()})});
+
+/* ---------- PWA ---------- */
+let deferred;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').style.display='block'});
+$('installBtn').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('installBtn').style.display='none'});
+window.addEventListener('appinstalled',()=>{$('installBtn').style.display='none'});
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+
+setData(load(KEY_STATE,null));
+renderQuotes();
+calculate();
+</script>
+</body>
+</html>
